@@ -1,0 +1,4 @@
+pymupdf>=1.24      # PDF text layer, page rendering, figure crops
+numpy>=1.26        # pixel geometry on scanned pages (candidates.py)
+requests>=2.31     # OpenAI Responses API, plain HTTPS
+python-dotenv>=1.0 # OPENAI_API_KEY from .env
