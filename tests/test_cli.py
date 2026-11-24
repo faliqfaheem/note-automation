@@ -1,3 +1,5 @@
+"""The command line: subject folders and the worked-examples question."""
+
 import tempfile
 import unittest
 from pathlib import Path
@@ -7,7 +9,9 @@ import pdf_to_html as cli
 
 
 class SubjectFolders(unittest.TestCase):
+    """The subject comes from the PDF's folder under input/."""
     def setUp(self):
+        """A temporary input/ folder."""
         self.tmp = tempfile.TemporaryDirectory()
         self.input = Path(self.tmp.name) / "input"
         for sub in ("sejarah", "matematik", "geografi"):
@@ -47,7 +51,9 @@ if __name__ == "__main__":
 
 
 class AskMaxExamples(unittest.TestCase):
+    """The worked-examples question at the start of a run."""
     def ask(self, *answers):
+        """ask_max_examples, answered with `answers` in turn."""
         replies = iter(answers)
         with mock.patch("builtins.print"):
             return cli.ask_max_examples(read=lambda _: next(replies), interactive=True)

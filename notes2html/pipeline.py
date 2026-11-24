@@ -62,6 +62,7 @@ def slugify(name: str) -> str:
 
 
 def _page_job(doc, pno):
+    """What pass 2 needs for one page: its text layer, candidate boxes and numbered page image."""
     page = doc[pno]
     text = read_text(page)
     boxes = cand.digital_candidates(page) if text.has_text else cand.scanned_candidates(page)
@@ -165,6 +166,7 @@ def _drop_running_lines(page_blocks, running):
 
 
 def _coverage_issues(jobs, page_blocks, running=frozenset()):
+    """Review lines for pages where the model's reading has under COVERAGE_MIN of the text-layer words (running headers / footers not counted)."""
     issues = []
     for job, blocks in zip(jobs, page_blocks):
         source = set(words(" ".join(line["text"] for line in job["text"].lines
@@ -268,7 +270,7 @@ def _write_note(blocks, title, model, work, workers, force, log, subject=None,
 
 
 def _design(title, blocks, subject, model, work, force, log):
-    """--design ai: ask for the page design and check it. Returns (Design | None, review, usage)."""
+    """Pass 7: ask the model for the page design and check it. Returns (Design | None, review, usage)."""
     client = TextClient(model, cache_dir=work / "design")
     sections = [b["text"] for b in blocks if b["type"] == "heading" and b["level"] == 2]
     log(f"  pass 7: {model} designing the page")
@@ -294,6 +296,7 @@ def _remove_unused_images(blocks, images_dir):
 
 
 def _total_usage(*usages) -> dict:
+    """Several usage counts (calls, tokens, images) added up."""
     total = {"calls": 0, "cached": 0, "input_tokens": 0, "output_tokens": 0,
              "images": 0, "images_cached": 0}
     for usage in usages:

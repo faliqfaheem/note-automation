@@ -1,3 +1,5 @@
+"""The whole pipeline with faked models: outputs, review lines, cache."""
+
 import json
 import tempfile
 import unittest
@@ -11,6 +13,7 @@ from tests.helpers import echo_text_ask, notes_pdf, tiny_png
 
 
 def model_answer(job_page_no):
+    """The fake page reader's answer for one page."""
     return {"unreadable": False, "blocks": [
         {"type": "heading", "level": 1, "text": f"Chapter {job_page_no} Photosynthesis"},
         {"type": "paragraph", "text": f"Page {job_page_no}: plants convert light energy into chemical energy stored in "
@@ -24,6 +27,7 @@ def model_answer(job_page_no):
 
 
 def fake_ask(self, prompt, schema, image, name, force=False):
+    """The fake page reader: model_answer for the page in the cache name ("p002")."""
     return model_answer(int(name[1:]))
 
 
@@ -44,6 +48,7 @@ def run(pdf, out, vision=None, **kw):
 
 
 class WithModel(unittest.TestCase):
+    """Whole runs with the faked models."""
     def test_textbook_figures_are_redrawn_never_copied(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = run(notes_pdf(Path(tmp) / "Bio Notes.pdf"), Path(tmp) / "out")
@@ -61,6 +66,7 @@ class WithModel(unittest.TestCase):
 
     def test_dropped_text_is_flagged(self):
         def lazy(self, prompt, schema, image, name, force=False):
+            """A page reader that leaves out nearly everything."""
             return {"unreadable": False, "blocks": [{"type": "heading", "level": 1, "text": "Hi"}]}
         with tempfile.TemporaryDirectory() as tmp:
             result = run(notes_pdf(Path(tmp) / "n.pdf", pages=1), Path(tmp) / "out", lazy)
@@ -72,6 +78,7 @@ class WithModel(unittest.TestCase):
                   "E-mail : someone@example.com   Blog : www.example.blogspot.com"]
 
         def keeps_footer_once(self, prompt, schema, image, name, force=False):
+            """A page reader that keeps the running footer on page 1 only."""
             answer = model_answer(int(name[1:]))
             if name == "p001":
                 answer["blocks"].append({"type": "paragraph", "text": "\n".join(footer)})
@@ -89,6 +96,7 @@ class WithModel(unittest.TestCase):
         calls = []
 
         def flaky(self, prompt, schema, image, name, force=False):
+            """A page reader that fails on page 2."""
             calls.append(name)
             if name == "p002":
                 raise VisionError("HTTP 400: bad")
@@ -100,6 +108,7 @@ class WithModel(unittest.TestCase):
 
     def test_every_page_failing_stops_the_run(self):
         def broken(self, *a, **k):
+            """A page reader that always fails."""
             raise VisionError("no key")
         with tempfile.TemporaryDirectory() as tmp:
             with mock.patch.object(VisionClient, "ask", broken), \
@@ -109,6 +118,7 @@ class WithModel(unittest.TestCase):
 
 
 class Cache(unittest.TestCase):
+    """Cached answers are reused."""
     def test_second_call_is_served_from_the_cache(self):
         answer = {"blocks": [], "unreadable": False}
         response = mock.Mock(status_code=200, headers={})

@@ -1,3 +1,5 @@
+"""The AI design: colours, menus, section layouts, and whole runs with the design."""
+
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,6 +12,7 @@ from tests.test_pipeline import run
 
 
 class Colours(unittest.TestCase):
+    """WCAG contrast arithmetic and fixing unreadable colours."""
     def test_contrast_ratio(self):
         self.assertAlmostEqual(design.contrast("#000000", "#ffffff"), 21, places=1)
         self.assertAlmostEqual(design.contrast("#ffffff", "#ffffff"), 1, places=3)
@@ -32,6 +35,7 @@ class Colours(unittest.TestCase):
 
 
 class Menus(unittest.TestCase):
+    """Only menu values are kept."""
     def test_a_good_answer_is_kept(self):
         d, review = design.check_design(sample_design(), 3)
         self.assertEqual((d.header, d.sections, d.fonts), ("illustrated", "timeline", "classic"))
@@ -57,11 +61,14 @@ class Menus(unittest.TestCase):
 
 
 def section(*blocks):
+    """A section: a level-2 heading, then `blocks`."""
     return [new_block("heading", level=2, text="Bahagian", page=1), *blocks]
 
 
 class Layouts(unittest.TestCase):
+    """render.arrange: each section's layout."""
     def pieces(self, *blocks):
+        """(block, html) pairs as render builds them; the html shows the text or type."""
         return [(b, f"<x>{b.get('text') or b['type']}</x>") for b in blocks]
 
     def test_profiles_put_each_subheading_in_a_card(self):
@@ -127,6 +134,7 @@ class Layouts(unittest.TestCase):
 
 
 class FullRun(unittest.TestCase):
+    """Whole runs always use the AI design."""
     def test_every_run_has_the_ai_design_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = run(notes_pdf(Path(tmp) / "n.pdf"), Path(tmp) / "out")
@@ -142,6 +150,7 @@ class FullRun(unittest.TestCase):
         from tests.test_pipeline import model_answer
 
         def no_figures(self, prompt, schema, image, name, force=False):
+            """The fake page reader, with no figures."""
             answer = model_answer(int(name[1:]))
             answer["blocks"] = [b for b in answer["blocks"] if b["type"] != "figure"]
             return answer
@@ -164,6 +173,7 @@ class FullRun(unittest.TestCase):
         from tests.helpers import echo_text_ask
 
         def no_design(self, prompt, schema, name, force=False):
+            """The fake text model, with a failing design call."""
             if schema is design.DESIGN_SCHEMA:
                 raise VisionError("HTTP 500")
             return echo_text_ask(self, prompt, schema, name, force)

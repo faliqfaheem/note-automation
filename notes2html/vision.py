@@ -26,6 +26,7 @@ class VisionError(RuntimeError):
 
 
 def _sha256(data: bytes) -> str:
+    """Hex SHA-256 of some bytes."""
     return hashlib.sha256(data).hexdigest()
 
 
@@ -69,6 +70,7 @@ def post_form(url, data, files, api_key, timeout=300, max_retries=5) -> dict:
 
 
 def _post(url, api_key, timeout, max_retries, **request) -> dict:
+    """POST with retries (timeouts, 429, 5xx) and return the JSON reply; VisionError when it cannot succeed."""
     last = ""
     for attempt in range(1, max_retries + 1):
         wait = min(2 ** attempt, 30)
@@ -110,6 +112,7 @@ class VisionClient:
     """
 
     def __init__(self, model, cache_dir=None, api_key=None, timeout=300, max_retries=5):
+        """Set up the client; nothing is sent until ask()."""
         self.model = model
         self.cache_dir = Path(cache_dir) if cache_dir else None
         self.api_key = api_key or os.environ.get("OPENAI_API_KEY")
@@ -119,6 +122,7 @@ class VisionClient:
         self._lock = threading.Lock()
 
     def cache_key(self, prompt, schema, image_png) -> str:
+        """Hash of everything that changes the answer: cache version, model, prompt, schema and image."""
         payload = json.dumps([CACHE_VERSION, self.model, prompt, schema,
                               _sha256(image_png or b"")], sort_keys=True)
         return _sha256(payload.encode("utf-8"))
@@ -174,6 +178,7 @@ class VisionClient:
         return result
 
     def _post(self, body) -> dict:
+        """Send one request, count its tokens and return the parsed answer; a non-JSON reply is asked once more."""
         last = ""
         for _ in range(2):        # a reply that is not JSON is asked once more
             data = post_json(API_URL, body, self.api_key, self.timeout, self.max_retries)
@@ -192,5 +197,6 @@ class VisionClient:
 class TextClient(VisionClient):
     """Like VisionClient, but the question is text only (planner, writer, design)."""
 
-    def ask(self, prompt, schema, name, force=False) -> dict:  # noqa: D102 - see VisionClient.ask
+    def ask(self, prompt, schema, name, force=False) -> dict:
+        """Ask a text-only question and return the parsed JSON answer (see VisionClient.ask)."""
         return self._ask(prompt, schema, None, name, force)

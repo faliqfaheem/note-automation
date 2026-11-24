@@ -1,4 +1,4 @@
-"""--design ai: the model designs the page's look for the topic; code checks and builds it.
+"""The AI design: the model designs the page's look for the topic; code checks and builds it.
 
 The model never writes CSS or HTML. It answers one small question (DESIGN_SCHEMA):
 which section style, box style, density and font pair from
@@ -11,7 +11,7 @@ fixed menus, a colour palette, and a layout for each section. Code then
 - builds the stylesheet from fixed CSS for each menu choice.
 
 So every design is readable and the page structure (header, sections,
-examples, graphs, pictures) is always the one render.py builds. --design subject
+examples, graphs, pictures) is always the one render.py builds.
 There is no contents / navigation bar (the user's choice); if the design call fails,
 the safe default Design() is used.
 """
@@ -116,15 +116,19 @@ DESIGN_SCHEMA = {
 # --- colour arithmetic (WCAG 2) ---------------------------------------------------------
 
 def _rgb(hex_: str) -> tuple[int, int, int]:
+    """"#rrggbb" -> (r, g, b)."""
     return tuple(int(hex_[i:i + 2], 16) for i in (1, 3, 5))
 
 
 def _hex(rgb) -> str:
+    """(r, g, b) -> "#rrggbb", each part clipped to 0-255."""
     return "#" + "".join(f"{max(0, min(255, round(c))):02x}" for c in rgb)
 
 
 def luminance(hex_: str) -> float:
+    """Relative luminance of a colour (WCAG 2): 0 = black, 1 = white."""
     def lin(c):
+        """One 0-255 channel as linear light."""
         c /= 255
         return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
     r, g, b = (lin(c) for c in _rgb(hex_))
@@ -132,6 +136,7 @@ def luminance(hex_: str) -> float:
 
 
 def contrast(a: str, b: str) -> float:
+    """WCAG contrast ratio of two colours: 1 (the same) to 21 (black on white)."""
     la, lb = sorted((luminance(a), luminance(b)), reverse=True)
     return (la + 0.05) / (lb + 0.05)
 
@@ -159,6 +164,7 @@ def readable(fg: str, bgs, ratio=TEXT_RATIO) -> str:
 
 @dataclass
 class Design:
+    """A checked design: menu choices, colours and section layouts. The defaults are a safe design."""
     header: str = HEADER
     sections: str = "cards"
     boxes: str = "bold-edge"
@@ -170,13 +176,16 @@ class Design:
 
     @property
     def fonts_url(self) -> str:
+        """The Google Fonts stylesheet for the font pair."""
         return FONT_PAIRS[self.fonts][2]
 
     @property
     def body_classes(self) -> str:
+        """The <body> classes that switch on the CSS for each choice."""
         return f"design-ai hd-{self.header} ss-{self.sections} bx-{self.boxes} dn-{self.density}"
 
     def css(self) -> str:
+        """The page's stylesheet for this design."""
         return design_css(self)
 
 
@@ -203,6 +212,7 @@ def check_design(raw: dict, n_sections: int) -> tuple[Design, list[str]]:
     fixed = []
 
     def need(key, bgs, ratio=TEXT_RATIO):
+        """Make colour `key` readable on the colours named in `bgs`, noting any change."""
         new = readable(c[key], [c[b] for b in bgs], ratio)
         if new != c[key]:
             fixed.append(f"{key} {c[key]}->{new}")
@@ -227,6 +237,7 @@ def check_design(raw: dict, n_sections: int) -> tuple[Design, list[str]]:
 
 
 def design_prompt(title: str, subject: str, sections: list[str]) -> str:
+    """The design prompt for a note's title, subject and section titles."""
     listing = "\n".join(f"{i}. {s}" for i, s in enumerate(sections, 1)) or "(one part)"
     return DESIGN_PROMPT.format(title=title, subject=subject, sections=listing)
 

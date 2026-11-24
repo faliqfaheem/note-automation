@@ -1,3 +1,5 @@
+"""Planner and writer: graphs, written sections to blocks, picture rules, a note run."""
+
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,12 +12,15 @@ from notes2html.blocks import new_block
 from notes2html.graphs import GraphError, compile_expr, render_graph
 from notes2html.images import ImageClient
 from notes2html.render import inline
+from tests import helpers
+from tests.helpers import written
 from notes2html.vision import TextClient, VisionClient
 from tests.helpers import notes_pdf
 from tests.test_pipeline import fake_ask
 
 
 def graph(**over):
+    """A graph spec as the writer gives it; `over` replaces fields."""
     spec = {"x_label": "t", "y_label": "y", "x_min": 0, "x_max": 12, "y_min": 0, "y_max": 0,
             "curves": [{"expr": "7*x", "label": "y = 7t"}], "points": []}
     spec.update(over)
@@ -23,21 +28,12 @@ def graph(**over):
 
 
 def picture(kind, **over):
-    pic = {"kind": kind, "caption": "", "figure_block": 0, "image_prompt": "", "nodes": [],
-           "graph": graph()}
-    pic.update(over)
-    return pic
-
-
-def written(kind, **over):
-    raw = {"type": kind, "level": 0, "text": "", "items": [], "ordered": False, "rows": [],
-           "header_row": False, "latex": "", "callout_kind": "none", "title": "", "question": "",
-           "steps": [], "answer": "", "picture": picture("none")}
-    raw.update(over)
-    return raw
+    """A writer picture answer with a drawable graph; `over` replaces fields."""
+    return helpers.picture(kind, **{"graph": graph(), **over})
 
 
 class Graphs(unittest.TestCase):
+    """Formulas compiled and drawn safely."""
     def test_formulas_as_people_write_them(self):
         x = np.array([2.0, 4.0])
         np.testing.assert_allclose(compile_expr("y = 7x")(x), [14, 28])
@@ -68,21 +64,22 @@ class Graphs(unittest.TestCase):
 
 
 class Writer(unittest.TestCase):
+    """notewriter.to_blocks: one written section to page blocks."""
     def source(self):
+        """The source blocks: a paragraph and a textbook figure."""
         fig = new_block("figure", caption="Rajah 1", page=2, src="images/p002_fig1.png")
         return [new_block("paragraph", text="y = 14 apabila x = 2", page=2), fig]
 
-    def convert(self, *raws, examples=3, pictures_rule=False):
+    def convert(self, *raws, examples=3):
+        """A written section through to_blocks: (blocks, review)."""
         sec = {"title": "Ubahan langsung", "covers": [0, 1], "examples": [],
                "worked_examples": examples}
         blocks, review = notewriter.to_blocks({"blocks": list(raws)}, sec, 2, self.source(),
                                               notewriter._numbers("y = 14 apabila x = 2"), "section 1")
-        if not pictures_rule:
-            review = [r for r in review if "no picture in this section" not in r]
         return blocks, review
 
     def test_a_section_without_a_picture_is_fine(self):
-        _, review = self.convert(written("paragraph", text="teks"), pictures_rule=True)
+        _, review = self.convert(written("paragraph", text="teks"))
         self.assertEqual(review, [])
 
     def test_every_kind_becomes_a_page_block(self):
@@ -199,12 +196,13 @@ class Writer(unittest.TestCase):
         self.assertIn("two tables", review[0])
 
     def one(self, pic, caption="Rajah 1"):
+        """One picture answer through to_blocks: (blocks, review)."""
         src = self.source()
         src[1]["caption"] = caption
         sec = {"title": "Tokoh", "covers": [0, 1], "examples": [], "worked_examples": 0}
         blocks, review = notewriter.to_blocks({"blocks": [written("picture", picture=pic)]}, sec, 2,
                                               src, set(), "s1")
-        return blocks, [r for r in review if "no picture" not in r]
+        return blocks, review
 
     def test_real_people_and_events_are_restyled(self):
         blocks, review = self.one(picture("restyle", figure_block=1, caption="Tunku Abdul Rahman",
@@ -313,7 +311,9 @@ class Writer(unittest.TestCase):
 
 
 class NoteRun(unittest.TestCase):
+    """make_note with a faked planner and writer."""
     def fake_text(self, prompt, schema, name, force=False):
+        """The fake planner (name "plan") and writer."""
         if name == "plan":
             return {"title": "Nota Baharu Fotosintesis", "sections": [
                 {"title": "Apa itu fotosintesis", "goal": "faham", "covers": [0, 1, 2],

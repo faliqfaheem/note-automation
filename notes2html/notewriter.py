@@ -270,6 +270,7 @@ _STRS = {"type": "array", "items": _STR}
 
 
 def _obj(**props):
+    """A strict JSON-schema object: every property required, nothing extra."""
     return {"type": "object", "additionalProperties": False, "properties": props,
             "required": list(props)}
 
@@ -319,6 +320,7 @@ def describe(blocks: list[dict]) -> str:
 
 
 def subject_name(subject) -> str:
+    """The subject's name for the prompts, or an instruction to judge it from the notes."""
     return SUBJECT_NAMES.get(subject or "", "not given - judge it from the notes")
 
 
@@ -565,6 +567,7 @@ def make_note(blocks, plan_client, write_client, workers=6, force=False, log=pri
     log(f"  pass 5: writing {len(sections)} sections")
 
     def write(i):
+        """Write section i: (answer, None), or (None, error) when the call failed."""
         try:
             return write_client.ask(write_prompt(plan, i, blocks, subject), WRITE_SCHEMA,
                                     name=f"s{i + 1:02d}", force=force), None

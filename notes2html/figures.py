@@ -61,6 +61,7 @@ class Refined:
 
 
 def _center(bbox):
+    """The centre point of a box."""
     r = fitz.Rect(bbox)
     return fitz.Point((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2)
 
@@ -77,12 +78,14 @@ def _is_sentence(line):
 
 
 def _is_label(line):
+    """A short line - a word or two, not a caption: a label on a diagram."""
     text = line["text"].strip()
     return (len(text) <= LABEL_CHARS and len(text.split()) <= 2
             and not _CAPTION_ONLY.match(text))
 
 
 def _mostly_inside(rect, box):
+    """At least half of `rect` lies inside `box`."""
     inter = rect & box
     return not inter.is_empty and inter.get_area() >= 0.5 * max(rect.get_area(), 1e-6)
 
@@ -91,6 +94,7 @@ class PageShapes:
     """A page's drawings, images and text lines, read once for all its figures."""
 
     def __init__(self, page, lines):
+        """Read the page's outlined drawings, filled shapes and images once."""
         self.page_rect = page.rect
         self.lines = lines
         self.shapes = []           # (rect, kind): kind "outline", "filled" or "image"
@@ -120,6 +124,7 @@ class PageShapes:
         return kind != "outline" and wide and bool(held)
 
     def _is_part(self, rect, kind):
+        """A shape that can be part of a figure: an outline that is not a lone rule, or a big enough photo / filled shape that is not a banner."""
         area = rect.get_area()
         if kind == "outline":      # a shape, not a single rule or a box edge
             return area >= MIN_PART_AREA and min(rect.width, rect.height) >= MIN_PART_SIDE
@@ -172,6 +177,7 @@ class PageShapes:
 
 
 def _share_transcribed(lines, page_words: set) -> float:
+    """Share of the words in `lines` that the model wrote out as text (1.0 when there are none)."""
     got = [w for ln in lines for w in words(ln["text"])]
     return 1.0 if not got else sum(w in page_words for w in got) / len(got)
 

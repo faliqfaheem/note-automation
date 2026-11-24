@@ -2,8 +2,7 @@
 
 A subject gives the page its badge and language, and tells the planner, writer and
 designer what the note is about. It no longer gives the look: every page is styled
-by the AI design (design.py) - the fixed subject stylesheets were removed at the
-user's request (2026-11-24).
+by the AI design (design.py).
 """
 
 from __future__ import annotations

@@ -10,6 +10,7 @@ from __future__ import annotations
 import html
 
 def _node(node, inline, label_cls, detail_cls) -> str:
+    """A node's label and detail as HTML spans (empty parts left out)."""
     label = f'<span class="{label_cls}">{inline(node["label"])}</span>' if node["label"] else ""
     detail = f'<span class="{detail_cls}">{inline(node["detail"])}</span>' if node["detail"] else ""
     return label + detail

@@ -1,3 +1,5 @@
+"""HTML: inline bold / italic / maths, and the whole document."""
+
 import unittest
 
 from notes2html.blocks import new_block
@@ -5,6 +7,7 @@ from notes2html.render import inline, render_document
 
 
 class Inline(unittest.TestCase):
+    """inline(): bold, italic and maths."""
     def test_bold_and_italic(self):
         self.assertEqual(inline("a **b** and *c*"), "a <strong>b</strong> and <em>c</em>")
 
@@ -18,6 +21,7 @@ class Inline(unittest.TestCase):
 
 
 class Document(unittest.TestCase):
+    """render_document: the whole page."""
     def test_headings_get_unique_anchors(self):
         blocks = [new_block("heading", level=1, text="Intro", page=1),
                   new_block("paragraph", text="Hello", page=1),

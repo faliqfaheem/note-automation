@@ -55,6 +55,7 @@ class ImageClient:
 
     def __init__(self, model=DEFAULT_IMAGE_MODEL, cache_dir=None, api_key=None,
                  size="1536x1024", quality="medium", timeout=300, max_retries=3):
+        """Set up the client; nothing is sent until a picture is asked for."""
         self.model, self.size, self.quality = model, size, quality
         self.cache_dir = Path(cache_dir) if cache_dir else None
         self.api_key = api_key or os.environ.get("OPENAI_API_KEY")
@@ -111,6 +112,7 @@ class ImageClient:
         return self._from_reference(prompt.strip() + RESTYLE_STYLE, reference, force)
 
     def _from_reference(self, full: str, reference: bytes, force: bool) -> bytes:
+        """The PNG made from `reference` and the full prompt by the edits endpoint (cached like generate)."""
         key = hashlib.sha256(json.dumps([CACHE_VERSION, self.model, full, self.size, self.quality,
                                          hashlib.sha256(reference).hexdigest()]).encode("utf-8")
                              ).hexdigest()

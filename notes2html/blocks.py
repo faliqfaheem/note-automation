@@ -89,6 +89,7 @@ def text_layer_blocks(lines: list[dict], page_no: int) -> list[dict]:
     blocks, current = [], None
 
     def flush():
+        """Close the block being built, if there is one."""
         nonlocal current
         if current:
             blocks.append(current)

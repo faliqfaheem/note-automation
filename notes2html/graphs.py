@@ -34,6 +34,7 @@ class GraphError(ValueError):
 
 
 def _normalise(expr: str) -> str:
+    """A formula as people write it ("y = 2x^2", "3(x+1)") in Python syntax ("2*x**2")."""
     s = (expr or "").strip().lower()
     s = re.sub(r"^\s*[a-z]\s*=", "", s)                   # "y = 3x" -> "3x"
     s = (s.replace("^", "**").replace("×", "*").replace("·", "*").replace("−", "-")
@@ -56,6 +57,7 @@ def compile_expr(expr: str):
         raise GraphError(f"cannot read formula {expr!r}") from e
 
     def check(node):
+        """True when every part of the formula is allowed; GraphError otherwise."""
         if isinstance(node, ast.Expression):
             return check(node.body)
         if isinstance(node, ast.BinOp) and type(node.op) in _OPS:
@@ -74,6 +76,7 @@ def compile_expr(expr: str):
     check(tree)
 
     def run(node, x):
+        """The value of the checked formula at x (a numpy array)."""
         if isinstance(node, ast.Expression):
             return run(node.body, x)
         if isinstance(node, ast.BinOp):
@@ -88,6 +91,7 @@ def compile_expr(expr: str):
         return _FUNCS[node.func.id](run(node.args[0], x))
 
     def f(x):
+        """The formula at x; impossible values (1/0, sqrt of a negative) become NaN."""
         with np.errstate(all="ignore"):
             y = np.asarray(run(tree, np.asarray(x, dtype=float)), dtype=float)
         y[~np.isfinite(y)] = np.nan
@@ -96,6 +100,7 @@ def compile_expr(expr: str):
 
 
 def _nice_step(span: float, target: int = 8) -> float:
+    """A round axis step (1, 2, 2.5 or 5 times a power of ten) giving about `target` ticks over `span`."""
     raw = span / max(target, 1)
     mag = 10 ** math.floor(math.log10(raw)) if raw > 0 else 1
     for m in (1, 2, 2.5, 5, 10):
@@ -105,6 +110,7 @@ def _nice_step(span: float, target: int = 8) -> float:
 
 
 def _fmt(v: float) -> str:
+    """An axis number: whole numbers without decimals."""
     return f"{v:.0f}" if abs(v - round(v)) < 1e-9 else f"{v:g}"
 
 
@@ -154,9 +160,11 @@ def render_graph(spec: dict) -> str:
     pw, ph = W - LEFT - RIGHT, H - TOP - BOTTOM
 
     def sx(v):
+        """An x value as an SVG x coordinate."""
         return LEFT + (v - x0) / (x1 - x0) * pw
 
     def sy(v):
+        """A y value as an SVG y coordinate (SVG y grows downwards)."""
         return TOP + (y1 - v) / (y1 - y0) * ph
 
     out = [f'<svg class="graph-svg" viewBox="0 0 {W} {H}" role="img" '

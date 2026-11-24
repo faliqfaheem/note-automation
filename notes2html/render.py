@@ -30,6 +30,7 @@ def inline(text: str) -> str:
     maths = []
 
     def keep(m):
+        """Set a maths part aside; it is put back after bold / italic."""
         maths.append(html.escape(m.group(1), quote=False))
         return f"\x00{len(maths) - 1}\x00"
 
@@ -40,6 +41,7 @@ def inline(text: str) -> str:
 
 
 def _slug(text: str, used: set) -> str:
+    """A unique id for a heading (letters, digits, hyphens), remembered in `used`."""
     base = _SLUG.sub("-", text.lower()).strip("-")[:60] or "section"
     slug, n = base, 2
     while slug in used:
@@ -49,6 +51,7 @@ def _slug(text: str, used: set) -> str:
 
 
 def _has_maths(blocks) -> bool:
+    """Whether any block holds maths, so KaTeX loads only when it is needed."""
     return any(b["type"] == "equation" or "\\(" in b.get("text", "")
                or any("\\(" in item for item in b.get("items", []))
                or any("\\(" in cell for row in b.get("rows", []) for cell in row)
@@ -262,6 +265,7 @@ figure.graph figcaption { margin-top:6px; font:italic .9rem/1.5 var(--font-body)
 
 
 def _norm(text: str) -> str:
+    """`text` without * and _ marks or extra spaces, case-folded, for comparing."""
     return " ".join(re.sub(r"[*_]", "", text or "").split()).casefold()
 
 
@@ -279,6 +283,7 @@ def section_level(blocks) -> int | None:
 
 
 def _join(pieces) -> str:
+    """The HTML of (block, html) pieces, one per line."""
     return "\n".join(h for _, h in pieces if h)
 
 
@@ -291,6 +296,7 @@ ENDS_CARDS = ("callout", "diagram", "illustration", "figure", "graph", "example"
 
 
 def _words(block) -> int:
+    """How many words of text a block has (its text and list items)."""
     text = " ".join([block.get("text", ""), *block.get("items", [])])
     return len(text.split())
 

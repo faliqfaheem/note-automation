@@ -8,10 +8,12 @@ import pymupdf
 
 
 def _between(prompt):
+    """The source text between <<< and >>> in a prompt."""
     return prompt.split("<<<\n", 1)[1].rsplit("\n>>>", 1)[0]
 
 
 def picture(kind="none", **over):
+    """A writer picture answer; `over` replaces fields."""
     pic = {"kind": kind, "caption": "", "figure_block": 0, "image_prompt": "", "nodes": [],
            "graph": {"x_label": "", "y_label": "", "x_min": 0, "x_max": 0, "y_min": 0, "y_max": 0,
                      "curves": [], "points": []}}
@@ -20,6 +22,7 @@ def picture(kind="none", **over):
 
 
 def written(kind, **over):
+    """A writer block answer; `over` replaces fields."""
     raw = {"type": kind, "level": 0, "text": "", "items": [], "ordered": False, "rows": [],
            "header_row": False, "latex": "", "callout_kind": "none", "title": "", "question": "",
            "steps": [], "answer": "", "picture": picture()}
@@ -28,6 +31,7 @@ def written(kind, **over):
 
 
 def tiny_png() -> bytes:
+    """A 4x4 PNG."""
     pix = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 4, 4), False)
     return pix.tobytes("png")
 

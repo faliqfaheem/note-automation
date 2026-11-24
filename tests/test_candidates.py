@@ -1,3 +1,5 @@
+"""Candidate figure boxes: XY-cut, box filters, page decorations left out."""
+
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,6 +12,7 @@ from tests.helpers import notes_pdf, scanned_pdf
 
 
 class XYCut(unittest.TestCase):
+    """Splitting an ink mask on whitespace gaps."""
     def test_two_blocks_separated_by_whitespace(self):
         dark = np.zeros((100, 100), bool)
         dark[10:30, 10:90] = True
@@ -27,6 +30,7 @@ class XYCut(unittest.TestCase):
 
 
 class Boxes(unittest.TestCase):
+    """Candidate boxes on digital and scanned pages."""
     def test_merge_overlapping(self):
         merged = cand.merge_boxes([pymupdf.Rect(0, 0, 50, 50), pymupdf.Rect(52, 0, 90, 50),
                                    pymupdf.Rect(200, 200, 260, 260)])
@@ -51,6 +55,7 @@ class Boxes(unittest.TestCase):
 
 
 class Decorations(unittest.TestCase):
+    """Page backgrounds and page-tall side strips are not figures."""
     def test_a_page_tall_side_strip_does_not_swallow_the_photos(self):
         import pymupdf
         doc = pymupdf.open()

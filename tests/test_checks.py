@@ -1,3 +1,5 @@
+"""The review.txt rules in checks.py."""
+
 import unittest
 
 from notes2html import checks
@@ -5,22 +7,27 @@ from notes2html.blocks import new_block
 
 
 def b(type_, page=1, **fields):
+    """A block on `page`."""
     return new_block(type_, page=page, **fields)
 
 
 def H(level, text, page=1):
+    """A heading block."""
     return b("heading", page, level=level, text=text)
 
 
 def P(text, page=1):
+    """A paragraph block."""
     return b("paragraph", page, text=text)
 
 
 def L(items, page=1):
+    """A list block."""
     return b("list", page, items=items)
 
 
 class Structure(unittest.TestCase):
+    """Heading levels and empty sections."""
     def test_heading_level_jump(self):
         self.assertEqual(len(checks.check_heading_levels([H(1, "T"), H(3, "Deep")])), 1)
         self.assertEqual(checks.check_heading_levels([H(1, "T"), H(2, "S"), H(3, "s"), H(2, "S2")]), [])
@@ -39,6 +46,7 @@ class Structure(unittest.TestCase):
 
 
 class Content(unittest.TestCase):
+    """Duplicates, tables and LaTeX."""
     def test_ragged_table(self):
         self.assertEqual(len(checks.check_tables([b("table", rows=[["a", "b"], ["c"]])])), 1)
         self.assertEqual(checks.check_tables([b("table", rows=[["a", "b"], ["c", "d"]])]), [])

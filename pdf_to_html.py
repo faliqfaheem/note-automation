@@ -6,9 +6,9 @@
     python pdf_to_html.py NOTES.pdf [--pages 1-5] [--force] [--max-examples 4]
 
 The model reads the PDF, a planner designs the new note's structure, and a writer
-writes each section at SPM level with worked examples; pictures are added (graphs
-and diagrams drawn by code, new illustrations by the image model, original figures
-reused). The model also designs the page's look for the topic (fixed menus, colours
+writes each section at SPM level with worked examples; pictures are added where they
+help (graphs and diagrams drawn by code, new illustrations by the image model,
+textbook figures redrawn or restyled; flags, emblems and maps kept exactly). The model also designs the page's look for the topic (fixed menus, colours
 checked for readability); code builds the HTML. Each run asks the most worked
 examples for the whole note (Enter = 3); --max-examples N skips the question.
 
@@ -37,6 +37,7 @@ INPUT = ROOT / "input"
 
 
 def _pdfs_in(folder: Path) -> list[Path]:
+    """The PDFs directly in `folder`, sorted by name."""
     return sorted(p for p in folder.iterdir() if p.suffix.lower() == ".pdf")
 
 

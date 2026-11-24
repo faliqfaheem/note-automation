@@ -15,11 +15,13 @@ MIN_DUPLICATE_CHARS = 30    # shorter repeats ("Salah:", "Contoh") are normal
 
 
 def _short(text: str, n: int = 50) -> str:
+    """`text` on one line without bold marks, cut to `n` characters for a review line."""
     text = " ".join((text or "").replace("*", "").split())
     return text if len(text) <= n else text[: n - 3] + "..."      # ASCII: Windows consoles
 
 
 def _key(text: str) -> str:
+    """`text` without bold / italic marks or extra spaces, case-folded, for comparing."""
     return " ".join(re.sub(r"[*_]", "", text or "").split()).casefold()
 
 
@@ -71,6 +73,7 @@ def check_duplicates(blocks):
 # --- content -------------------------------------------------------------------------
 
 def check_tables(blocks):
+    """Tables whose rows have different numbers of cells (probably misread)."""
     out = []
     for b in blocks:
         if b["type"] == "table" and b["rows"]:
@@ -82,6 +85,7 @@ def check_tables(blocks):
 
 
 def _latex_problem(tex: str) -> str | None:
+    """What is wrong with a LaTeX formula, or None if nothing was found."""
     depth = 0
     for ch in re.sub(r"\\[{}]", "", tex):
         depth += (ch == "{") - (ch == "}")

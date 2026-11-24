@@ -1,3 +1,5 @@
+"""HTML for diagrams and pictures, and the requests the API clients send."""
+
 import base64
 import tempfile
 import unittest
@@ -8,10 +10,12 @@ from notes2html.blocks import new_block
 from notes2html.images import ImageClient
 from notes2html.render import render_document
 from notes2html.vision import TextClient
+from tests.helpers import tiny_png
 
 
 class Diagrams(unittest.TestCase):
-    def test_diagrams_render_escaped_without_an_ai_tag(self):
+    """Timelines, flows and mind maps, and pictures without a file."""
+    def test_diagrams_render_escaped(self):
         nodes = [{"label": "<b>1957</b>", "detail": "Merdeka", "children": ["a"]},
                  {"label": "1963", "detail": "Malaysia", "children": []}]
         blocks = [new_block("heading", level=1, text="T", page=1)]
@@ -23,7 +27,6 @@ class Diagrams(unittest.TestCase):
         for kind in ("timeline", "flow", "mindmap"):
             self.assertIn(f'class="diagram diagram-{kind}"', html)
         self.assertIn("&lt;b&gt;1957&lt;/b&gt;", html)
-        self.assertNotIn("ai-tag", html)
 
     def test_illustration_without_a_picture_is_not_shown(self):
         block = new_block("illustration", title="Adnan", page=1)
@@ -31,13 +34,8 @@ class Diagrams(unittest.TestCase):
         self.assertNotIn("<img", render_document("T", [block]))
 
 
-def tiny_png():
-    import pymupdf
-    pix = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 4, 4), False)
-    return pix.tobytes("png")
-
-
 class Clients(unittest.TestCase):
+    """What the text and image clients send, and the picture cache."""
     def test_text_client_sends_no_image(self):
         with mock.patch("notes2html.vision.post_json") as post:
             post.return_value = {"output": [{"type": "message", "content": [

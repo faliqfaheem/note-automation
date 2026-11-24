@@ -1,3 +1,5 @@
+"""Figure crops shrunk to the drawing (figures.refine), and running headings."""
+
 import tempfile
 import unittest
 from pathlib import Path
@@ -37,17 +39,22 @@ def framed_text_page(doc):
 
 
 def everything_said(page):
+    """Every word in the page's text layer."""
     return set(words(read_text(page).text))
 
 
 class Refine(unittest.TestCase):
+    """figures.refine: what a figure crop keeps."""
     def setUp(self):
+        """A new, empty PDF."""
         self.doc = pymupdf.open()
 
     def tearDown(self):
+        """Close the PDF."""
         self.doc.close()
 
     def shapes(self, page):
+        """The page's shapes, as figures.refine needs them."""
         return figures.PageShapes(page, read_text(page).lines)
 
     def test_crop_shrinks_to_the_diagram_and_keeps_its_labels(self):
@@ -104,6 +111,7 @@ if __name__ == "__main__":
 
 
 class RunningHeadings(unittest.TestCase):
+    """Headings repeated on every page (running headers)."""
     def test_long_running_heading_dropped_short_one_kept(self):
         from notes2html.blocks import new_block
         from notes2html.pdf_pages import line_key

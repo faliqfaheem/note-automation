@@ -52,6 +52,7 @@ def reading_order(boxes):
 
 
 def _usable(box, page_rect):
+    """Big enough to be a figure, and not (almost) the whole page."""
     return (box.width >= MIN_SIDE_PT and box.height >= MIN_SIDE_PT
             and box.get_area() <= MAX_PAGE_FRACTION * page_rect.get_area())
 

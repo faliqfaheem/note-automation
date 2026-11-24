@@ -1,13 +1,17 @@
+"""Blocks: page answers checked, the text layer as blocks, pages joined."""
+
 import unittest
 
 from notes2html.blocks import check_page, join_pages, new_block, text_layer_blocks
 
 
 def line(text, size=11, bold=False, block=0, y=100):
+    """A text-layer line as pdf_pages.read_text gives it."""
     return {"text": text, "size": size, "bold": bold, "bbox": (72, y, 400, y + 12), "block": block}
 
 
 class CheckPage(unittest.TestCase):
+    """check_page: the model's page answer cleaned and checked."""
     def test_figure_ids_outside_the_page_are_dropped(self):
         result = {"unreadable": False, "blocks": [
             {"type": "figure", "figure_ids": [1, 9], "caption": "Leaf"},
@@ -29,6 +33,7 @@ class CheckPage(unittest.TestCase):
 
 
 class TextLayer(unittest.TestCase):
+    """text_layer_blocks: the PDF text layer as blocks (used when a page call fails)."""
     def test_headings_lists_and_paragraphs(self):
         lines = [line("Big Title", size=22, block=0, y=80),
                  line("First line of a", block=1, y=120),
@@ -46,6 +51,7 @@ class TextLayer(unittest.TestCase):
 
 
 class JoinPages(unittest.TestCase):
+    """join_pages: pages joined into one list of blocks."""
     def test_paragraph_split_by_a_page_break_is_joined(self):
         p1 = [new_block("paragraph", text="The leaf is", page=1)]
         p2 = [new_block("paragraph", text="green.", page=2, continues_previous_page=True),
