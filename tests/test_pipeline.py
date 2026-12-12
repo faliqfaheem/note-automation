@@ -16,8 +16,9 @@ def model_answer(job_page_no):
     """The fake page reader's answer for one page."""
     return {"unreadable": False, "blocks": [
         {"type": "heading", "level": 1, "text": f"Chapter {job_page_no} Photosynthesis"},
-        {"type": "paragraph", "text": f"Page {job_page_no}: plants convert light energy into chemical energy stored in "
-                                      "glucose. This process takes place in the chloroplast and "
+        {"type": "paragraph", "text": f"Page {job_page_no}: plants convert light energy into "
+                                      "chemical energy stored in glucose. This process takes "
+                                      "place in the chloroplast and "
                                       "releases oxygen as a by-product of the reaction."},
         {"type": "list", "items": ["Light dependent reaction", "Light independent reaction"],
          "ordered": False},
@@ -110,11 +111,10 @@ class WithModel(unittest.TestCase):
         def broken(self, *a, **k):
             """A page reader that always fails."""
             raise VisionError("no key")
-        with tempfile.TemporaryDirectory() as tmp:
-            with mock.patch.object(VisionClient, "ask", broken), \
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(VisionClient, "ask", broken), \
                     self.assertRaisesRegex(RuntimeError, "every page"):
-                pipeline.convert(notes_pdf(Path(tmp) / "n.pdf"), Path(tmp) / "out",
-                                 log=lambda *_: None)
+            pipeline.convert(notes_pdf(Path(tmp) / "n.pdf"), Path(tmp) / "out",
+                             log=lambda *_: None)
 
 
 class Cache(unittest.TestCase):

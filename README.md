@@ -1,9 +1,33 @@
 # note-automation
 
-Reads PDF study notes and writes a **new, better study note** from them, as one
-HTML page. A planner AI designs the structure, a writer AI writes each section at
-SPM level in the note's language, and code draws the pictures, checks the result
-and builds the page.
+**Turns textbook PDFs into a new, well-structured revision note for Malaysian SPM
+students - one self-contained HTML page per chapter.** An LLM reads each page, plans
+the new note, writes it section by section and picks a visual design; plain Python
+checks every answer, draws the graphs and diagrams, crops and redraws figures, and
+builds the HTML. Nothing the model returns is trusted blindly: anything doubtful is
+written to a review file for a human to check.
+
+![A generated note: "5.2 Pembesaran" (Matematik Tingkatan 5)](docs/screenshot.png)
+
+**Highlights**
+
+- **7-pass pipeline** (read -> figures -> plan -> write -> pictures -> design -> HTML),
+  with parallel API calls and an on-disk cache keyed on model + prompt + input, so a
+  re-run costs nothing and a changed prompt re-asks only what it affects.
+- **The model says *what*, code says *where*:** the vision model never outputs
+  coordinates - code finds candidate boxes, numbers them on the page image, and the
+  model only names the numbers that form a figure.
+- **Structured output only:** every model answer follows a strict JSON schema; code
+  builds every HTML tag, and colours chosen by the AI are corrected to WCAG AA contrast.
+- **Safe maths:** graphs are evaluated from the writer's formulas through an
+  arithmetic-only AST whitelist - no model output is ever executed.
+- **Tested without the API:** 97 unit tests with sample PDFs and a fake model built in
+  code; lint and tests run in CI.
+
+Stack: Python 3.12, PyMuPDF, NumPy, OpenAI Responses + Images APIs (plain `requests`),
+KaTeX.
+
+## What the note contains
 
 The new note has explanations, definitions, "Tip SPM" and "Kesilapan Lazim"
 boxes, worked examples on the highest-yield ideas (3 by default, you choose the
@@ -197,27 +221,39 @@ notes2html/
   pdf_pages.py          text layer, word lists, --pages parsing
   candidates.py         candidate boxes, numbered page image, figure crops
   figures.py            tighten crops on digital pages: diagram + labels, no text
-  prompt.py             page-reading prompt + strict JSON schema
+  config.py             defaults and limits (models, workers, worked examples, sizes)
+  prompts.py            every prompt sent to a model, in one place
+  page_schema.py        strict JSON schema a page is read into + the page prompt builder
   vision.py             OpenAI Responses calls: retries, cache, token usage
   blocks.py             answer checking, text-layer fallback, page joining
-  notewriter.py         planner + writer prompts, and the code clean-up and limits
+  notewriter.py         planner + writer schemas, and the code clean-up and limits
   graphs.py             graphs drawn by code from formulas (SVG)
   diagrams.py           timeline / flow / mind map and illustrations as HTML
   images.py             OpenAI image calls for illustrations, cached
   checks.py             free reader-facing rules -> review.txt
   render.py             blocks -> HTML: header, section cards, KaTeX (no navigation bar)
   design.py             the AI design: menus, contrast checks, CSS for each choice
-  themes.py             subjects (name, badge, language)
+  themes.py             subjects (name, badge, language, name given to the AI)
 tests/                  unit tests, no API calls (sample PDFs and a fake AI built in code)
 ```
 
-Tests: `.venv\Scripts\python.exe -m unittest discover -s tests -t .`
+## Development
+
+```powershell
+.venv\Scripts\python.exe -m unittest discover -s tests -t .   # 97 tests, no API calls, ~2 s
+.venv\Scripts\python.exe -m pip install ruff
+.venv\Scripts\python.exe -m ruff check .                      # lint (rules in pyproject.toml)
+```
+
+CI (`.github/workflows/ci.yml`) runs both on every push and pull request.
+Prompts are cached by their exact text: editing anything in `prompts.py` re-asks every
+page or section that uses it on the next run (and costs tokens).
 
 ## Subjects
 
-- To add a subject: add a `Theme(...)` line in `themes.py` (name, badge, language), a
-  name in `notewriter.SUBJECT_NAMES` so the AI is told what it is, and the folder
-  `input/<name>/`. The look needs nothing: the AI designs it.
+- To add a subject: add a `Theme(...)` line in `themes.py` (name, badge, language, and
+  the name the AI is told) and the folder `input/<name>/`. The look needs nothing: the
+  AI designs it.
 - Fonts load from Google Fonts and KaTeX from a CDN, so they need internet.
 
 ## Known limits

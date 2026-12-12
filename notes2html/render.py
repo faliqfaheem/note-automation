@@ -160,7 +160,8 @@ body { margin:0; background:var(--bg); color:var(--fg); font-family:var(--font-b
 .intro { margin-bottom:24px; }
 .sec { background:var(--card); border:1px solid var(--line); border-radius:var(--radius, 12px);
   margin:0 0 24px; overflow:hidden; box-shadow:var(--shadow, none); }
-.sec-head { display:flex; align-items:center; gap:14px; padding:18px 24px; border-bottom:1px solid var(--line); }
+.sec-head { display:flex; align-items:center; gap:14px; padding:18px 24px;
+  border-bottom:1px solid var(--line); }
 .sec-num { font:700 .72rem/1 var(--font-mono); letter-spacing:.12em; color:var(--sec-c);
   background:var(--sec-soft); padding:7px 9px; border-radius:6px; flex-shrink:0; }
 .sec-head h2 { margin:0; font-family:var(--font-head); font-size:1.35rem; line-height:1.3;
@@ -188,7 +189,8 @@ figure.fig { margin:1.5em 0; border:1px solid var(--line); border-radius:10px; o
 figure.fig img { display:block; max-width:100%; height:auto; margin:0 auto; }
 figure.ai-fig img { max-height:300px; width:auto; object-fit:contain; }
 figure.fig figcaption { font:600 .72rem/1.5 var(--font-mono); letter-spacing:.08em; text-transform:uppercase;
-  color:var(--muted); background:var(--bg); border-top:1px solid var(--line); padding:8px 14px; text-align:left; }
+  color:var(--muted); background:var(--bg); border-top:1px solid var(--line); padding:8px 14px;
+  text-align:left; }
 .table-wrap { overflow-x:auto; margin:1.2em 0; border:1px solid var(--line); border-radius:8px; }
 table { width:100%; border-collapse:collapse; font-size:.92em; background:var(--card); }
 th, td { padding:8px 12px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); }
@@ -196,8 +198,8 @@ th { background:var(--th-bg); color:var(--th-fg); font-family:var(--font-ui); }
 tr:last-child td { border-bottom:none; }
 .equation { overflow-x:auto; margin:1.2em 0; padding:12px 16px; background:var(--eq-bg, transparent);
   border-radius:8px; }
-.callout { margin:1.2em 0; padding:14px 18px; border:1px solid var(--line); border-left:4px solid var(--accent);
-  border-radius:0 10px 10px 0; background:var(--accent-soft); }
+.callout { margin:1.2em 0; padding:14px 18px; border:1px solid var(--line);
+  border-left:4px solid var(--accent); border-radius:0 10px 10px 0; background:var(--accent-soft); }
 .callout p { margin:.3em 0; }
 .callout-title { font:800 .75rem/1.4 var(--font-ui); letter-spacing:.1em; text-transform:uppercase;
   color:var(--accent); }
@@ -217,7 +219,8 @@ tr:last-child td { border-bottom:none; }
   text-transform:uppercase; color:var(--sec-c, var(--accent)); margin:0 0 .5em; }
 .diagram { margin:1.5em 0; padding:16px 18px; border:1px solid var(--line); border-radius:10px;
   background:var(--card); }
-.tl { list-style:none; margin:.6em 0 0 6px; padding:0 0 0 18px; border-left:2px solid var(--sec-c, var(--accent)); }
+.tl { list-style:none; margin:.6em 0 0 6px; padding:0 0 0 18px;
+  border-left:2px solid var(--sec-c, var(--accent)); }
 .tl li { position:relative; margin:0 0 .9em; }
 .tl li::before { content:""; position:absolute; left:-25px; top:.5em; width:12px; height:12px;
   border-radius:50%; background:var(--sec-c, var(--accent)); border:2px solid var(--card); }
@@ -232,8 +235,8 @@ tr:last-child td { border-bottom:none; }
   text-align:center; font:800 1rem/1.4 var(--font-head); color:var(--card);
   background:var(--sec-c, var(--accent)); }
 .mm-branches { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px; }
-.mm-branch { padding:10px 12px; border:1px solid var(--line); border-top:3px solid var(--sec-c, var(--accent));
-  border-radius:8px; background:var(--bg); }
+.mm-branch { padding:10px 12px; border:1px solid var(--line);
+  border-top:3px solid var(--sec-c, var(--accent)); border-radius:8px; background:var(--bg); }
 .mm-branch p { margin:0 0 .3em; }
 .mm-label { font-weight:700; }
 .mm-branch ul { margin:0; }
@@ -433,7 +436,7 @@ def render_document(title: str, blocks: list[dict], theme="default", design=None
         parts[-1]["pieces"] += pending
     inners = [arrange(p["pieces"], p["layout"]) for p in parts]
     body = ["".join(h + "\n" for _, h in p["lead"]) + f'{p["open"]}\n{inner}\n{p["close"]}'
-            for p, inner in zip(parts, inners)]
+            for p, inner in zip(parts, inners, strict=True)]
 
     maths = ""
     if _has_maths(blocks):

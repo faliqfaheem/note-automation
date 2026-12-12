@@ -119,12 +119,12 @@ class PageShapes:
             return True
         if kind == "filled" and len(held) >= FILLED_TEXT_LINES:   # table cells, a shaded text box
             return True
-            return True
         wide = rect.width / max(rect.height, 1e-6) >= BANNER_ASPECT
         return kind != "outline" and wide and bool(held)
 
     def _is_part(self, rect, kind):
-        """A shape that can be part of a figure: an outline that is not a lone rule, or a big enough photo / filled shape that is not a banner."""
+        """A shape that can be part of a figure: an outline that is not a lone rule, or a big
+        enough photo or filled shape that is not a banner."""
         area = rect.get_area()
         if kind == "outline":      # a shape, not a single rule or a box edge
             return area >= MIN_PART_AREA and min(rect.width, rect.height) >= MIN_PART_SIDE

@@ -203,7 +203,7 @@ def render_graph(spec: dict) -> str:
         colour = COLOURS[i % len(COLOURS)]
         segs, cur = [], []
         jump = (y1 - y0) * 3
-        for xv, yv in zip(xs, ys):
+        for xv, yv in zip(xs, ys, strict=True):
             if not np.isfinite(yv) or (cur and abs(yv - cur[-1][1]) > jump):
                 if len(cur) > 1:
                     segs.append(cur)
@@ -216,7 +216,7 @@ def render_graph(spec: dict) -> str:
             d = "M" + " L".join(f"{sx(a):.1f},{sy(b):.1f}" for a, b in seg)
             out.append(f'<path class="g-curve" clip-path="url(#{clip})" d="{d}" style="stroke:{colour}"/>')
         if c.get("label"):
-            vis = [(a, b) for a, b in zip(xs, ys) if np.isfinite(b) and y0 <= b <= y1]
+            vis = [(a, b) for a, b in zip(xs, ys, strict=True) if np.isfinite(b) and y0 <= b <= y1]
             if vis:
                 a, b = vis[int(len(vis) * 0.85)]
                 out.append(f'<text class="g-curve-label" x="{sx(a) - 8:.1f}" y="{sy(b) - 10:.1f}" '
@@ -227,7 +227,7 @@ def render_graph(spec: dict) -> str:
         X, Y = sx(p["x"]), sy(p["y"])
         out.append(f'<circle class="g-point" cx="{X:.1f}" cy="{Y:.1f}" r="4"/>')
         if p.get("label"):
-            right = X > LEFT + pw * 0.8           # near the right edge: label on the left
+            right = LEFT + pw * 0.8 < X           # near the right edge: label on the left
             out.append(f'<text class="g-point-label" x="{X - 7 if right else X + 7:.1f}" '
                        f'y="{Y - 7:.1f}" text-anchor="{"end" if right else "start"}">'
                        f'{_plain(p["label"])}</text>')

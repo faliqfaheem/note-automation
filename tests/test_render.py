@@ -42,8 +42,8 @@ class Document(unittest.TestCase):
         out = render_document("LEFTENAN ADNAN", blocks)
         self.assertEqual(out.count("LEFTENAN ADNAN"), 2)          # <title> and the header
         self.assertIn('<div class="intro">\n<p><strong>TEMA:</strong> Keberanian</p>\n</div>', out)
-        self.assertIn('<section class="sec c1 lay-standard"><div class="sec-head"><span class="sec-num">01</span>'
-                      '<h2 id="persoalan">Persoalan</h2>', out)
+        self.assertIn('<section class="sec c1 lay-standard"><div class="sec-head">'
+                      '<span class="sec-num">01</span><h2 id="persoalan">Persoalan</h2>', out)
         self.assertIn('<section class="sec c2 lay-standard">', out)
         self.assertIn('<h3 id="watak-utama">Watak Utama</h3>', out)
         self.assertIn('<p class="label"><strong>1.Pengorbanan</strong></p>', out)
@@ -59,7 +59,8 @@ class Document(unittest.TestCase):
         out = render_list(["i. tidak berimbuhan", "ii. imbuhan meN"], True)
         self.assertEqual(out, '<ul><li class="own">i. tidak berimbuhan</li>'
                               '<li class="own">ii. imbuhan meN</li></ul>')       # no 1. 2. on top
-        out = render_list(["Salah:", "-Dia bertemu rakannya.", "Betul:", "-Dia bertemu dengan rakannya."], False)
+        out = render_list(["Salah:", "-Dia bertemu rakannya.",
+                           "Betul:", "-Dia bertemu dengan rakannya."], False)
         self.assertEqual(out.count('class="lead"'), 2)
         self.assertIn("<li>Dia bertemu rakannya.</li>", out)
         self.assertEqual(render_list(["Tambah", "Tolak"], True),

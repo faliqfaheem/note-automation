@@ -1,6 +1,6 @@
 """Content blocks: checking the model's answer, the text-layer fallback, joining pages.
 
-A block is a dict with the fields of prompt.BLOCK_SCHEMA, plus `page`
+A block is a dict with the fields of page_schema.BLOCK_SCHEMA, plus `page`
 (1-based) added here. Keys starting with "_" are internal (e.g. `_rect`, a
 figure box found without the model) and are never rendered.
 """
@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 import statistics
 
-from .prompt import BLOCK_SCHEMA, BLOCK_TYPES, CALLOUT_KINDS
+from .page_schema import BLOCK_SCHEMA, BLOCK_TYPES, CALLOUT_KINDS
 
 _DEFAULTS = {"string": "", "boolean": False, "integer": 0, "array": []}
 _BULLET = re.compile(r"^\s*(?:[•●▪◦■\-–*]|\(?\d{1,2}[.)]|\(?[a-z][.)])\s+")

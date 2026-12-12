@@ -6,11 +6,12 @@
     python pdf_to_html.py NOTES.pdf [--pages 1-5] [--force] [--max-examples 4]
 
 The model reads the PDF, a planner designs the new note's structure, and a writer
-writes each section at SPM level with worked examples; pictures are added where they
-help (graphs and diagrams drawn by code, new illustrations by the image model,
-textbook figures redrawn or restyled; flags, emblems and maps kept exactly). The model also designs the page's look for the topic (fixed menus, colours
-checked for readability); code builds the HTML. Each run asks the most worked
-examples for the whole note (Enter = 3); --max-examples N skips the question.
+writes each section at SPM level with worked examples. Pictures are added where they
+help: graphs and diagrams drawn by code, new illustrations by the image model,
+textbook figures redrawn or restyled; flags, emblems and maps kept exactly. The model
+also designs the page's look for the topic (fixed menus, colours checked for
+readability); code builds the HTML. Each run asks the most worked examples for the
+whole note (Enter = 3); --max-examples N skips the question.
 
 The subject folder a PDF sits in tells the AI the subject: input/sejarah/,
 input/bahasa-melayu/, input/bahasa-inggeris/, input/matematik/. A PDF directly in
@@ -28,8 +29,8 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from notes2html.images import DEFAULT_IMAGE_MODEL
-from notes2html.pipeline import WORKERS, convert
+from notes2html.config import DEFAULT_IMAGE_MODEL, DEFAULT_MODEL, MAX_EXAMPLES, MAX_EXAMPLES_LIMIT, WORKERS
+from notes2html.pipeline import convert
 from notes2html.themes import DEFAULT, THEMES
 
 ROOT = Path(__file__).resolve().parent
@@ -85,7 +86,7 @@ def subject_of(pdf: Path) -> str | None:
     return None
 
 
-def ask_max_examples(read=input, interactive=None, default=3) -> int:
+def ask_max_examples(read=input, interactive=None, default=MAX_EXAMPLES) -> int:
     """Ask the most worked examples for the whole note. Without a terminal it is `default`."""
     if interactive is None:
         interactive = sys.stdin is not None and sys.stdin.isatty()
@@ -98,9 +99,9 @@ def ask_max_examples(read=input, interactive=None, default=3) -> int:
             return default
         if not answer:
             return default
-        if answer.isdigit() and int(answer) <= 30:
+        if answer.isdigit() and int(answer) <= MAX_EXAMPLES_LIMIT:
             return int(answer)
-        print("  please type a number from 0 to 30")
+        print(f"  please type a number from 0 to {MAX_EXAMPLES_LIMIT}")
 
 
 def main(argv=None) -> int:
@@ -114,16 +115,19 @@ def main(argv=None) -> int:
                     help="PDF files or subject folders (default: everything in input/)")
     ap.add_argument("--out", default=str(ROOT / "output"), help="output folder (default output/)")
     ap.add_argument("--pages", help='pages to convert, e.g. "1-3,7" (default all)')
-    ap.add_argument("--model", default=os.environ.get("NOTES_MODEL", "gpt-5.4"))
-    ap.add_argument("--title", help="page title (default: first heading)")
+    ap.add_argument("--model", default=os.environ.get("NOTES_MODEL", DEFAULT_MODEL),
+                    help=f"OpenAI text model (default {DEFAULT_MODEL}, or NOTES_MODEL in .env)")
+    ap.add_argument("--title", help="page title (default: the planner's title)")
     ap.add_argument("--theme", choices=sorted(THEMES),
                     help="subject (default: from the PDF's folder): badge, language, and what the AI is told")
     ap.add_argument("--force", action="store_true", help="ignore cached model answers")
-    ap.add_argument("--workers", type=int, default=WORKERS)
-    ap.add_argument("--image-model", default=os.environ.get("NOTES_IMAGE_MODEL", DEFAULT_IMAGE_MODEL))
+    ap.add_argument("--workers", type=int, default=WORKERS,
+                    help=f"pages and sections asked at the same time (default {WORKERS})")
+    ap.add_argument("--image-model", default=os.environ.get("NOTES_IMAGE_MODEL", DEFAULT_IMAGE_MODEL),
+                    help=f"OpenAI image model (default {DEFAULT_IMAGE_MODEL}, or NOTES_IMAGE_MODEL)")
     ap.add_argument("--max-examples", type=int,
-                    help="most worked examples in the whole note (default 3; not given: asked "
-                         "at the start)")
+                    help=f"most worked examples in the whole note, 0-{MAX_EXAMPLES_LIMIT} "
+                         f"(default {MAX_EXAMPLES}; not given: asked at the start)")
     args = ap.parse_args(argv)
 
     pdfs = [p for arg in args.pdf for p in resolve(arg)] if args.pdf else all_inputs()
@@ -131,8 +135,8 @@ def main(argv=None) -> int:
         raise SystemExit(f"no PDFs in {INPUT} - put them in a subject folder there")
     if args.max_examples is None:
         args.max_examples = ask_max_examples()
-    if not 0 <= args.max_examples <= 30:
-        ap.error("--max-examples must be from 0 to 30")
+    if not 0 <= args.max_examples <= MAX_EXAMPLES_LIMIT:
+        ap.error(f"--max-examples must be from 0 to {MAX_EXAMPLES_LIMIT}")
 
     status = 0
     for pdf in pdfs:

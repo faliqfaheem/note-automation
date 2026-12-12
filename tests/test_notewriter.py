@@ -12,10 +12,9 @@ from notes2html.blocks import new_block
 from notes2html.graphs import GraphError, compile_expr, render_graph
 from notes2html.images import ImageClient
 from notes2html.render import inline
-from tests import helpers
-from tests.helpers import written
 from notes2html.vision import TextClient, VisionClient
-from tests.helpers import notes_pdf
+from tests import helpers
+from tests.helpers import notes_pdf, written
 from tests.test_pipeline import fake_ask
 
 
@@ -253,8 +252,9 @@ class Writer(unittest.TestCase):
         self.assertIn("never invented", review[0])
 
     def test_new_illustrations_never_draw_flags_or_emblems(self):
-        blocks, review = self.one(picture("illustration", caption="Bendera dan bangunan kerajaan",
-                                          image_prompt="the Malaysian flag in front of a government building"))
+        pic = picture("illustration", caption="Bendera dan bangunan kerajaan",
+                      image_prompt="the Malaysian flag in front of a government building")
+        blocks, review = self.one(pic)
         self.assertTrue(blocks[1]["image_prompt"].endswith(notewriter.NO_EXACT_THINGS))
         self.assertIn("drawn without flags", review[0])
 

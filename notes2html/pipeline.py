@@ -24,23 +24,22 @@ from pathlib import Path
 
 import pymupdf as fitz
 
-from . import design as designs
 from . import candidates as cand
-from . import figures
-from . import notewriter
+from . import design as designs
+from . import figures, notewriter
 from .blocks import block_text, check_page, join_pages, new_block, text_layer_blocks
-from .checks import (check_duplicates, check_empty_sections, check_heading_levels,
-                     check_latex, check_tables)
-from .images import COVER, DEFAULT_IMAGE_MODEL, ImageClient
+from .checks import check_duplicates, check_empty_sections, check_heading_levels, check_latex, check_tables
+from .config import DEFAULT_IMAGE_MODEL, DEFAULT_MODEL, MAX_EXAMPLES, WORKERS
+from .images import ImageClient
+from .page_schema import PAGE_SCHEMA, page_prompt
 from .pdf_pages import line_key, parse_pages, read_text, running_lines, words
-from .prompt import PAGE_SCHEMA, page_prompt
+from .prompts import COVER
 from .render import header_picture, render_document
 from .themes import get_theme
 from .vision import TextClient, VisionClient, VisionError
 
 COVERAGE_MIN = 0.85   # share of a page's text-layer words that must reach the HTML
 RUNNING_HEADING_CHARS = 15   # a heading this long that repeats in the margin is a running header
-WORKERS = 6
 # index-ai.html and compare.html are no longer made; listed so a run removes old ones
 OUTPUTS = ("index.html", "index-ai.html", "compare.html", "images", "review.txt")
 
@@ -68,6 +67,32 @@ def _page_job(doc, pno):
     boxes = cand.digital_candidates(page) if text.has_text else cand.scanned_candidates(page)
     image = cand.annotated_page(doc, pno, boxes)
     return {"pno": pno, "page_no": pno + 1, "text": text, "boxes": boxes, "image": image}
+
+
+def _read_pages(doc, selected, client, workers, force, log):
+    """Passes 1 and 2: load the selected pages and read each with the model.
+
+    Returns:
+        tuple[list[dict], list[list[dict]], list[str]]: The page jobs, each page's
+        blocks, and review lines.
+
+    Raises:
+        RuntimeError: Every page's model call failed.
+    """
+    jobs = [_page_job(doc, pno) for pno in selected]
+    scanned = sum(not j["text"].has_text for j in jobs)
+    log(f"  pass 1: {len(jobs) - scanned} pages with a text layer, {scanned} scanned")
+    log(f"  pass 2: reading {len(jobs)} pages with {client.model} ({workers} at a time)")
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        answers = list(pool.map(lambda j: _read_page(client, j, force), jobs))
+    if jobs and not any(ok for _, _, ok in answers):
+        raise RuntimeError("every page's model call failed - see the first reason: "
+                           + answers[0][1][0])
+    page_blocks, review = [], []
+    for blocks, issues, _ok in answers:
+        page_blocks.append(blocks)
+        review += issues
+    return jobs, page_blocks, review
 
 
 def _fallback_blocks(job):
@@ -100,7 +125,7 @@ def _crop_figures(doc, jobs, page_blocks, images_dir):
         only text in a frame is removed from its page's blocks.
     """
     count, review = 0, []
-    for p, (job, blocks) in enumerate(zip(jobs, page_blocks)):
+    for p, (job, blocks) in enumerate(zip(jobs, page_blocks, strict=True)):
         page = doc[job["pno"]]
         shapes = page_words = None
         if job["text"].has_text:
@@ -166,9 +191,10 @@ def _drop_running_lines(page_blocks, running):
 
 
 def _coverage_issues(jobs, page_blocks, running=frozenset()):
-    """Review lines for pages where the model's reading has under COVERAGE_MIN of the text-layer words (running headers / footers not counted)."""
+    """Review lines for pages where the model's reading has under COVERAGE_MIN of the
+    text-layer words (running headers and footers not counted)."""
     issues = []
-    for job, blocks in zip(jobs, page_blocks):
+    for job, blocks in zip(jobs, page_blocks, strict=True):
         source = set(words(" ".join(line["text"] for line in job["text"].lines
                                     if line_key(line["text"]) not in running)))
         if not job["text"].has_text or len(source) < 15:
@@ -250,7 +276,7 @@ def _cover(blocks, title, subject, client, images_dir, force, log):
 
 
 def _write_note(blocks, title, model, work, workers, force, log, subject=None,
-                max_examples=notewriter.MAX_EXAMPLES):
+                max_examples=MAX_EXAMPLES):
     """Plan and write the new note. Returns (title, blocks, review, usages).
 
     Raises:
@@ -305,30 +331,30 @@ def _total_usage(*usages) -> dict:
     return total
 
 
-def convert(pdf_path, out_root, *, model="gpt-5.4", pages=None, force=False,
+def convert(pdf_path, out_root, *, model=DEFAULT_MODEL, pages=None, force=False,
             workers=WORKERS, title=None, theme=None,
-            image_model=DEFAULT_IMAGE_MODEL, max_examples=notewriter.MAX_EXAMPLES,
+            image_model=DEFAULT_IMAGE_MODEL, max_examples=MAX_EXAMPLES,
             log=print) -> Result:
-    """Write a new study note from one PDF: output/<name>/index.html with its pictures.
+    """Write a new study note from one PDF: <out_root>/<name>/index.html with its pictures.
 
     Args:
         pdf_path (str | Path): The notes PDF.
         out_root (str | Path): Folder that receives one sub-folder per PDF.
-        model (str): OpenAI model for reading, planning, writing and AI HTML.
+        model (str): OpenAI model for reading, planning, writing and the page design.
         pages (str | None): Page selection like "1-3,5"; None for all.
         force (bool): Ask the model again even when an answer is cached.
         workers (int): Pages read (and sections written) at the same time.
         title (str | None): Page title; defaults to the planner's title.
-        theme (str | None): Subject theme (themes.py); None for the default look.
-        max_examples (int): Most worked examples in the whole note (default 3).
+        theme (str | None): Subject (themes.py); None when the PDF has none.
         image_model (str): OpenAI image model for illustrations.
+        max_examples (int): Most worked examples in the whole note.
         log (callable): Progress output.
 
     Returns:
         Result: Output paths, counts, review lines and token usage.
 
     Raises:
-        ValueError: Unknown theme or html mode, or a bad page selection.
+        ValueError: Unknown subject or a bad page selection.
         RuntimeError: Every page's model call failed, or the note could not be planned
             or written, so nothing usable was produced.
     """
@@ -336,67 +362,52 @@ def convert(pdf_path, out_root, *, model="gpt-5.4", pages=None, force=False,
     theme = get_theme(theme)            # fail before any model call
     name = slugify(pdf_path.stem)
     out_dir = out_root / name
-    doc = fitz.open(pdf_path)
-    selected = parse_pages(pages, doc.page_count)
-    log(f"  {pdf_path.name}: {len(selected)} of {doc.page_count} pages")
+    work = out_dir / "_work"
+    with fitz.open(pdf_path) as doc:
+        selected = parse_pages(pages, doc.page_count)
+        log(f"  {pdf_path.name}: {len(selected)} of {doc.page_count} pages")
+        client = VisionClient(model, cache_dir=work / "pages")
+        jobs, page_blocks, review = _read_pages(doc, selected, client, workers, force, log)
+        usages = [client.usage]
 
-    jobs = [_page_job(doc, pno) for pno in selected]
-    scanned = sum(not j["text"].has_text for j in jobs)
-    log(f"  pass 1: {len(jobs) - scanned} pages with a text layer, {scanned} scanned")
+        staging = out_root / f".staging-{name}"
+        shutil.rmtree(staging, ignore_errors=True)
+        images = staging / "images"
+        images.mkdir(parents=True)
+        try:
+            n_figures, lines = _crop_figures(doc, jobs, page_blocks, images)
+            review += lines
+            log(f"  pass 3: {n_figures} figures cropped")
+            running = running_lines([j["text"] for j in jobs])
+            review += _drop_running_lines(page_blocks, running)
+            review += _coverage_issues(jobs, page_blocks, running)
+            blocks = join_pages(page_blocks)
 
-    review, page_blocks = [], []
-    client = VisionClient(model, cache_dir=out_dir / "_work" / "pages")
-    log(f"  pass 2: reading {len(jobs)} pages with {model} ({workers} at a time)")
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        answers = list(pool.map(lambda j: _read_page(client, j, force), jobs))
-    if jobs and not any(ok for _, _, ok in answers):
-        raise RuntimeError("every page's model call failed - see the first reason: "
-                           + answers[0][1][0])
-    for blocks, issues, _ok in answers:
-        page_blocks.append(blocks)
-        review += issues
+            title, blocks, lines, more = _write_note(blocks, title, model, work, workers, force,
+                                                     log, theme.name, max(0, int(max_examples)))
+            review += lines
+            usages += more
 
-    staging = out_root / f".staging-{name}"
-    shutil.rmtree(staging, ignore_errors=True)
-    (staging / "images").mkdir(parents=True)
-    try:
-        n_figures, lines = _crop_figures(doc, jobs, page_blocks, staging / "images")
-        review += lines
-        log(f"  pass 3: {n_figures} figures cropped")
+            blocks, lines, image_client = _illustrate(blocks, image_model, work, images, force, log)
+            review += lines
+            cover, lines = _cover(blocks, title, theme.prompt_name, image_client, images, force, log)
+            review += lines
+            usages.append(image_client.usage)
+            _remove_unused_images(blocks + ([{"src": cover}] if cover else []), images)
 
-        running = running_lines([j["text"] for j in jobs])
-        review += _drop_running_lines(page_blocks, running)
-        review += _coverage_issues(jobs, page_blocks, running)
-        blocks = join_pages(page_blocks)
-        work, usages = out_dir / "_work", [client.usage]
-
-        title, blocks, lines, more = _write_note(blocks, title, model, work, workers, force, log,
-                                                 theme.name, max(0, int(max_examples)))
-        review += lines
-        usages += more
-        blocks, lines, image_client = _illustrate(blocks, image_model, work, staging / "images",
-                                                  force, log)
-        review += lines
-        cover, lines = _cover(blocks, title, notewriter.subject_name(theme.name), image_client,
-                              staging / "images", force, log)
-        review += lines
-        usages.append(image_client.usage)
-        _remove_unused_images(blocks + ([{"src": cover}] if cover else []), staging / "images")
-        for check in (check_heading_levels, check_empty_sections, check_tables, check_latex,
-                      check_duplicates):
-            review += check(blocks)
-        look, lines, usage = _design(title, blocks, theme.name, model, work, force, log)
-        review += lines
-        usages.append(usage)
-        (staging / "index.html").write_text(render_document(title, blocks, theme, design=look,
-                                                            cover=cover), encoding="utf-8")
-        (staging / "review.txt").write_text("\n".join(review) + ("\n" if review else ""),
-                                            encoding="utf-8")
-    except BaseException:
-        shutil.rmtree(staging, ignore_errors=True)   # a failed run leaves the old output alone
-        doc.close()
-        raise
+            for check in (check_heading_levels, check_empty_sections, check_tables, check_latex,
+                          check_duplicates):
+                review += check(blocks)
+            look, lines, usage = _design(title, blocks, theme.name, model, work, force, log)
+            review += lines
+            usages.append(usage)
+            (staging / "index.html").write_text(render_document(title, blocks, theme, design=look,
+                                                                cover=cover), encoding="utf-8")
+            (staging / "review.txt").write_text("\n".join(review) + ("\n" if review else ""),
+                                                encoding="utf-8")
+        except BaseException:
+            shutil.rmtree(staging, ignore_errors=True)   # a failed run leaves the old output alone
+            raise
     _promote(staging, out_dir)
-    doc.close()
     return Result(out_dir, out_dir / "index.html", len(jobs), n_figures, review,
                   _total_usage(*usages))

@@ -3,7 +3,6 @@
 import base64
 import tempfile
 import unittest
-from pathlib import Path
 from unittest import mock
 
 from notes2html.blocks import new_block

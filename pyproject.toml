@@ -1,0 +1,27 @@
+[project]
+name = "note-automation"
+version = "0.1.0"
+description = "Turn PDF study notes into a new, better SPM study note as one HTML page, with an LLM planner and writer and code-built layout."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "pymupdf>=1.24",
+    "numpy>=1.26",
+    "requests>=2.31",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = ["ruff>=0.6"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["input", "output"]
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, import order, bugbear, pyupgrade, simplify, comprehensions, returns
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "PIE", "RET"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["notes2html", "tests"]

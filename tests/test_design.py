@@ -81,8 +81,12 @@ class Layouts(unittest.TestCase):
         self.assertEqual(arrange(p[:3], "profiles"), "\n".join(h for _, h in p[:3]))   # one group: as is
 
     def test_cards_only_for_short_text_and_boxes_stay_outside(self):
-        H = lambda t: new_block("heading", level=3, text=t)
-        P = lambda t: new_block("paragraph", text=t)
+        def H(t):
+            return new_block("heading", level=3, text=t)
+
+        def P(t):
+            return new_block("paragraph", text=t)
+
         tip = new_block("callout", callout_kind="tip", text="Tip SPM")
         p = self.pieces(P("intro"), H("Tunku"), P("bapa kemerdekaan"), H("Jugah"), P("tokoh Sarawak"),
                         tip, new_block("diagram", title="Peta"))
@@ -112,7 +116,8 @@ class Layouts(unittest.TestCase):
         pic = new_block("illustration", title="Daun", page=1)
         pic.update(kind="illustration", src="images/ai_illustration1.png")
         blocks = [new_block("heading", level=1, text="Nota", page=1),
-                  new_block("heading", level=2, text="Satu", page=1), new_block("paragraph", text="x", page=1),
+                  new_block("heading", level=2, text="Satu", page=1),
+                  new_block("paragraph", text="x", page=1),
                   new_block("heading", level=2, text="Dua", page=1), pic]
         html = render_document("Nota", blocks, "sejarah", design=d)
         self.assertIn("ss-timeline", html)
@@ -169,7 +174,8 @@ class FullRun(unittest.TestCase):
 
     def test_a_failed_design_call_uses_the_default(self):
         from unittest import mock
-        from notes2html.vision import TextClient, VisionError
+
+        from notes2html.vision import VisionError
         from tests.helpers import echo_text_ask
 
         def no_design(self, prompt, schema, name, force=False):

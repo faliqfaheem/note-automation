@@ -2,9 +2,15 @@
 __pycache__/
 *.pyc
 .env
+.env.*
+!.env.example
 output/
 input/*
 !input/.gitkeep
 !input/*/
 input/*/*
 !input/*/.gitkeep
+
+# local working notes and tool settings - never published
+CLAUDE.md
+.claude/

@@ -21,6 +21,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from .prompts import DESIGN_PROMPT
+
 # Every note has the illustrated header - a picture behind the badge and title (user's choice);
 # never a section list. The model does not choose it.
 HEADER = "illustrated"
@@ -38,7 +40,8 @@ FONT_PAIRS = {
     "technical": ("'Outfit', sans-serif", "'Outfit', sans-serif",
                   _GF + "Outfit:wght@300;400;600;700;800" + _MONO),
     "elegant": ("'Playfair Display', serif", "'Source Serif 4', serif",
-                _GF + "Playfair+Display:wght@700;800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400" + _MONO),
+                _GF + "Playfair+Display:wght@700;800"
+                + "&family=Source+Serif+4:ital,wght@0,400;0,600;1,400" + _MONO),
     "modern": ("'Poppins', sans-serif", "'Inter', sans-serif",
                _GF + "Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700" + _MONO),
     "friendly": ("'Lora', serif", "'Open Sans', sans-serif",
@@ -57,39 +60,6 @@ SAFE = {"bg": "#fbfaf7", "card": "#ffffff", "text": "#1d1d1b", "muted": "#5f5e59
         "c1": "#2457a6", "c2": "#a35a0c", "c3": "#2f7a3f", "c4": "#6b3fa0"}
 TEXT_RATIO = 4.5               # WCAG AA for normal text
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
-
-DESIGN_PROMPT = """\
-You are a visual designer for school study notes. Design the look of ONE web page for
-this note so that it suits the topic and helps students study. Be creative but
-calm and readable: this is for learning, not advertising.
-
-Note: {title}
-Subject: {subject}
-Sections:
-{sections}
-
-Choose from these menus:
-- (the header is fixed: a picture behind the badge and title, tinted with header_bg - pick
-  header_bg and header_text so the title reads clearly over a picture)
-- sections: cards (each section a rounded card) | timeline (sections joined by a vertical
-  line with numbered dots - good for history and sequences) | numbered (big section numbers
-  in the margin) | tabs (a coloured title bar on each section) | plain (open page, headings
-  and dividers)
-- boxes (callouts and worked examples): rounded-soft | square-line | bold-edge
-- density: airy (more space) | compact (tighter, for long notes)
-- fonts: classic (Merriweather + Nunito) | technical (Outfit) | elegant (Playfair Display +
-  Source Serif) | modern (Poppins + Inter) | friendly (Lora + Open Sans) | playful (Baloo 2
-  + Nunito) | editorial (DM Serif Display + DM Sans) | clean (Manrope)
-- colours, as #rrggbb: bg (page), card (section background), text, muted (secondary text),
-  line (borders), accent, header_bg and header_text, and c1-c4 (four section colours that
-  rotate: section numbers, labels, box edges). Text colours must be easy to read on bg and
-  card; c1-c4 and accent are also used as text on card. Light or dark page, as suits the topic.
-- section_layouts: one per section (section = its number above):
-  standard (intro, content, callouts) | comparison (sub-parts side by side in columns) |
-  profiles (a grid of cards, one per person or item) | process (numbered steps) |
-  focus (one key idea or formula made prominent) | table-first (the table leads).
-  Pick what fits each section's content; standard is fine.
-- reason: one sentence on why this design suits the topic."""
 
 DESIGN_SCHEMA = {
     "type": "object", "additionalProperties": False,
@@ -143,7 +113,7 @@ def contrast(a: str, b: str) -> float:
 
 def mix(a: str, b: str, share_a: float) -> str:
     """`share_a` of colour a over colour b."""
-    return _hex(share_a * x + (1 - share_a) * y for x, y in zip(_rgb(a), _rgb(b)))
+    return _hex(share_a * x + (1 - share_a) * y for x, y in zip(_rgb(a), _rgb(b), strict=True))
 
 
 def readable(fg: str, bgs, ratio=TEXT_RATIO) -> str:
@@ -328,7 +298,8 @@ LAYOUT_CSS = """
 .lay-profiles .sec-body > ul { display:grid; gap:12px; padding:0; list-style:none;
   grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); }
 .lay-profiles .sec-body > ul > li { margin:0; padding:12px 14px; border:1px solid var(--line);
-  border-left:4px solid var(--sec-c, var(--accent)); border-radius:var(--radius, 10px); background:var(--bg); }
+  border-left:4px solid var(--sec-c, var(--accent)); border-radius:var(--radius, 10px);
+  background:var(--bg); }
 .lay-process .sec-body > ol { list-style:none; counter-reset:step; padding:0; }
 .lay-process .sec-body > ol > li { counter-increment:step; position:relative; margin:0;
   padding:4px 0 18px 48px; border-left:2px solid var(--line); margin-left:15px; }

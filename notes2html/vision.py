@@ -7,6 +7,7 @@ planner, the writer and the design). Both cache every answer under _work/.
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
 import json
 import os
@@ -70,7 +71,11 @@ def post_form(url, data, files, api_key, timeout=300, max_retries=5) -> dict:
 
 
 def _post(url, api_key, timeout, max_retries, **request) -> dict:
-    """POST with retries (timeouts, 429, 5xx) and return the JSON reply; VisionError when it cannot succeed."""
+    """POST with retries (timeouts, 429, 5xx) and return the JSON reply.
+
+    Raises:
+        VisionError: A non-retryable error, an exhausted quota, or retries used up.
+    """
     last = ""
     for attempt in range(1, max_retries + 1):
         wait = min(2 ** attempt, 30)
@@ -83,10 +88,8 @@ def _post(url, api_key, timeout, max_retries, **request) -> dict:
                 if r.status_code == 429 and "insufficient_quota" in r.text:
                     raise VisionError("OpenAI quota exhausted (insufficient_quota)")
                 last = f"HTTP {r.status_code}: {r.text[:200]}"
-                try:
+                with contextlib.suppress(ValueError):      # retry-after may be a date
                     wait = float(r.headers.get("retry-after", wait))
-                except ValueError:
-                    pass
             elif r.status_code >= 400:
                 raise VisionError(f"HTTP {r.status_code}: {r.text[:300]}")
             else:
@@ -178,7 +181,10 @@ class VisionClient:
         return result
 
     def _post(self, body) -> dict:
-        """Send one request, count its tokens and return the parsed answer; a non-JSON reply is asked once more."""
+        """Send one request, count its tokens and return the parsed answer.
+
+        A reply that is not JSON is asked once more before giving up.
+        """
         last = ""
         for _ in range(2):        # a reply that is not JSON is asked once more
             data = post_json(API_URL, body, self.api_key, self.timeout, self.max_retries)

@@ -8,8 +8,8 @@ Every crop therefore comes from page geometry.
 
 from __future__ import annotations
 
-import pymupdf as fitz
 import numpy as np
+import pymupdf as fitz
 
 MODEL_DPI = 150          # page image sent to the model
 CROP_DPI = 200           # figure crops written to images/
